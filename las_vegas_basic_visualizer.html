@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Randomized Quick Sort Visualizer</title>
+  <style>
+    :root {
+      --bg-a: #f7efe2;
+      --bg-b: #d8ecff;
+      --panel: #ffffffd8;
+      --ink: #1f2937;
+      --muted: #4b5563;
+      --border: #d1d5db;
+      --accent: #0f766e;
+      --bar-default: #2a9d8f;
+      --bar-range: #94a3b8;
+      --bar-pivot: #ef476f;
+      --bar-compare: #ffd166;
+      --bar-swap: #f4a261;
+      --bar-sorted: #118ab2;
+      --shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Poppins", "Segoe UI", Tahoma, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 16%, #fff7d6 0%, transparent 38%),
+        radial-gradient(circle at 88% 10%, #d2efff 0%, transparent 40%),
+        linear-gradient(135deg, var(--bg-a), var(--bg-b));
+      padding: 20px;
+    }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+    }
+
+    .panel,
+    .viewer {
+      background: var(--panel);
+      border: 1px solid #ffffff;
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .panel {
+      padding: 16px;
+    }
+
+    .viewer {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.28rem;
+      line-height: 1.3;
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .control {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    label {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    input,
+    button {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+    }
+
+    input[type="number"] {
+      padding: 10px;
+      font-size: 0.95rem;
+    }
+
+    .btn-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #ffffff;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .warn {
+      background: #b45309;
+      color: #ffffff;
+      border-color: #b45309;
+    }
+
+    .metrics {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .metric {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px;
+    }
+
+    .metric .name {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .metric .value {
+      margin-top: 4px;
+      font-size: 1.14rem;
+      font-weight: 700;
+    }
+
+    .complexity-box {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 10px;
+      font-size: 0.84rem;
+      color: #374151;
+      line-height: 1.5;
+    }
+
+    .complexity-title {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .status {
+      border: 1px dashed #9ca3af;
+      border-radius: 12px;
+      background: #ffffff;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      padding: 10px;
+      font-size: 0.93rem;
+    }
+
+    .partition {
+      font-size: 0.87rem;
+      color: #374151;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: #ffffffde;
+      padding: 4px 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+    }
+
+    .bars {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background:
+        linear-gradient(to top, rgba(15, 118, 110, 0.08), rgba(15, 118, 110, 0.02));
+      min-height: 420px;
+      padding: 12px;
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      overflow: hidden;
+    }
+
+    .bar-wrap {
+      flex: 1;
+      min-width: 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 3px;
+      height: 100%;
+    }
+
+    .bar {
+      width: 100%;
+      border-radius: 7px 7px 0 0;
+      background: var(--bar-default);
+      transform-origin: center bottom;
+      transition: height 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+      box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .bar-value {
+      font-size: 0.68rem;
+      line-height: 1;
+      color: #374151;
+      user-select: none;
+    }
+
+    .log {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 10px;
+      height: 130px;
+      overflow: auto;
+      font-size: 0.84rem;
+      color: #374151;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .bars {
+        min-height: 320px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel">
+      <h1>Randomized Quick Sort</h1>
+      <p class="subtitle">เลือก pivot แบบสุ่มทุก partition แล้วแสดง compare/swap ทีละ step</p>
+
+      <div class="control">
+        <label for="sizeRange">Array Size: <span id="sizeValue">28</span></label>
+        <input id="sizeRange" type="range" min="8" max="100" value="28" />
+      </div>
+
+      <div class="control">
+        <label for="delayRange">Delay: <span id="delayValue">120</span> ms/step</label>
+        <input id="delayRange" type="range" min="0" max="900" value="120" />
+      </div>
+
+      <div class="control">
+        <label for="seedInput">Seed (optional)</label>
+        <input id="seedInput" type="number" placeholder="leave empty for random" />
+      </div>
+
+      <div class="btn-grid">
+        <button id="generateBtn">สุ่มข้อมูลใหม่</button>
+        <button id="prepareBtn">สร้างเหตุการณ์</button>
+      </div>
+
+      <div class="btn-grid">
+        <button id="playBtn" class="primary">เล่นอัตโนมัติ</button>
+        <button id="pauseBtn" class="warn" disabled>Pause</button>
+      </div>
+
+      <div class="btn-grid">
+        <button id="nextBtn">Next Step</button>
+        <button id="resetBtn">Reset View</button>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="name">Comparisons</div>
+          <div class="value" id="cmpValue">0</div>
+        </div>
+        <div class="metric">
+          <div class="name">Swaps</div>
+          <div class="value" id="swapValue">0</div>
+        </div>
+        <div class="metric">
+          <div class="name">Pivot Picks</div>
+          <div class="value" id="pivotValue">0</div>
+        </div>
+        <div class="metric">
+          <div class="name">Step</div>
+          <div class="value"><span id="stepValue">0</span>/<span id="totalValue">0</span></div>
+        </div>
+      </div>
+
+      <div class="complexity-box">
+        <div class="complexity-title">Complexity ต่อเหตุการณ์</div>
+        <div>Event ปัจจุบัน: <strong id="eventTypeValue">-</strong></div>
+        <div>Big-O ของ event: <strong id="eventBigOValue">-</strong></div>
+        <div>Cost ต่อ event: <strong id="eventCostValue">0</strong></div>
+        <div>Cumulative cost T(n): <strong id="totalCostValue">0</strong></div>
+        <div>T(n)/(n log2 n): <strong id="ratioNLogNValue">0.000</strong></div>
+        <div>T(n)/(n^2): <strong id="ratioN2Value">0.00000</strong></div>
+        <div id="runtimeClassValue">Expected: O(n log n), Worst: O(n^2)</div>
+      </div>
+    </section>
+
+    <section class="viewer">
+      <div class="status" id="statusText">กด สุ่มข้อมูลใหม่ แล้ว สร้างเหตุการณ์ เพื่อเริ่ม visualize</div>
+      <div class="partition" id="partitionInfo">Partition: -</div>
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background:#2a9d8f"></span>ค่าปกติ</span>
+        <span class="legend-item"><span class="dot" style="background:#94a3b8"></span>ช่วง partition</span>
+        <span class="legend-item"><span class="dot" style="background:#ef476f"></span>Pivot</span>
+        <span class="legend-item"><span class="dot" style="background:#ffd166"></span>Compare</span>
+        <span class="legend-item"><span class="dot" style="background:#f4a261"></span>Swap</span>
+        <span class="legend-item"><span class="dot" style="background:#118ab2"></span>Sorted แล้ว</span>
+      </div>
+      <div class="bars" id="bars"></div>
+      <div class="log" id="logBox"></div>
+    </section>
+  </main>
+
+  <script>
+    const sizeRange = document.getElementById("sizeRange");
+    const sizeValue = document.getElementById("sizeValue");
+    const delayRange = document.getElementById("delayRange");
+    const delayValue = document.getElementById("delayValue");
+    const seedInput = document.getElementById("seedInput");
+
+    const generateBtn = document.getElementById("generateBtn");
+    const prepareBtn = document.getElementById("prepareBtn");
+    const playBtn = document.getElementById("playBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const cmpValue = document.getElementById("cmpValue");
+    const swapValue = document.getElementById("swapValue");
+    const pivotValue = document.getElementById("pivotValue");
+    const stepValue = document.getElementById("stepValue");
+    const totalValue = document.getElementById("totalValue");
+    const eventTypeValue = document.getElementById("eventTypeValue");
+    const eventBigOValue = document.getElementById("eventBigOValue");
+    const eventCostValue = document.getElementById("eventCostValue");
+    const totalCostValue = document.getElementById("totalCostValue");
+    const ratioNLogNValue = document.getElementById("ratioNLogNValue");
+    const ratioN2Value = document.getElementById("ratioN2Value");
+    const runtimeClassValue = document.getElementById("runtimeClassValue");
+
+    const statusText = document.getElementById("statusText");
+    const partitionInfo = document.getElementById("partitionInfo");
+    const bars = document.getElementById("bars");
+    const logBox = document.getElementById("logBox");
+
+    let arr = [];
+    let steps = [];
+    let pointer = 0;
+
+    let comparisons = 0;
+    let swaps = 0;
+    let pivots = 0;
+    let totalCost = 0;
+    let currentEventType = "-";
+    let currentEventCost = 0;
+    let currentEventBigO = "-";
+
+    let running = false;
+    let paused = false;
+    let runToken = 0;
+
+    const EVENT_UNIT_COST = {
+      start: 0,
+      "pivot-select": 1,
+      compare: 1,
+      swap: 1,
+      "pivot-fixed": 1,
+      single: 1,
+      done: 0,
+    };
+
+    const EVENT_BIG_O = {
+      start: "O(1)",
+      "pivot-select": "O(1)",
+      compare: "O(1)",
+      swap: "O(1)",
+      "pivot-fixed": "O(1)",
+      single: "O(1)",
+      done: "O(1)",
+    };
+
+    function makeRng(seed) {
+      if (seed === null || Number.isNaN(seed)) return () => Math.random();
+
+      let s = Math.floor(seed) % 2147483647;
+      if (s <= 0) s += 2147483646;
+
+      return () => {
+        s = (s * 48271) % 2147483647;
+        return s / 2147483647;
+      };
+    }
+
+    function randomArray(size) {
+      return Array.from({ length: size }, () => Math.floor(Math.random() * 95) + 5);
+    }
+
+    function appendLog(text) {
+      const line = document.createElement("div");
+      line.textContent = text;
+      logBox.appendChild(line);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function clearLog() {
+      logBox.innerHTML = "";
+    }
+
+    function buildStepsRandomQuickSort(source, seed) {
+      const a = source.slice();
+      const events = [];
+      const sorted = new Set();
+      const rand = makeRng(seed);
+
+      const push = (type, extra = {}) => {
+        events.push({
+          type,
+          ...extra,
+          array: a.slice(),
+          sorted: Array.from(sorted),
+        });
+      };
+
+      function chooseRandomPivot(low, high) {
+        return low + Math.floor(rand() * (high - low + 1));
+      }
+
+      function partition(low, high) {
+        let pivotIdx = chooseRandomPivot(low, high);
+        push("pivot-select", {
+          low,
+          high,
+          pivotIndex: pivotIdx,
+          pivotValue: a[pivotIdx],
+        });
+
+        if (pivotIdx !== high) {
+          [a[pivotIdx], a[high]] = [a[high], a[pivotIdx]];
+          push("swap", {
+            low,
+            high,
+            i: pivotIdx,
+            j: high,
+            reason: "move pivot to end",
+            pivotIndex: high,
+          });
+          pivotIdx = high;
+        }
+
+        const pivot = a[high];
+        let i = low - 1;
+
+        for (let j = low; j < high; j++) {
+          push("compare", {
+            low,
+            high,
+            i,
+            j,
+            pivotIndex: high,
+            pivotValue: pivot,
+          });
+
+          if (a[j] <= pivot) {
+            i += 1;
+            if (i !== j) {
+              [a[i], a[j]] = [a[j], a[i]];
+              push("swap", {
+                low,
+                high,
+                i,
+                j,
+                reason: "partition swap",
+                pivotIndex: high,
+              });
+            }
+          }
+        }
+
+        const p = i + 1;
+        if (p !== high) {
+          [a[p], a[high]] = [a[high], a[p]];
+          push("swap", {
+            low,
+            high,
+            i: p,
+            j: high,
+            reason: "place pivot",
+            pivotIndex: p,
+          });
+        }
+
+        sorted.add(p);
+        push("pivot-fixed", {
+          low,
+          high,
+          pivotIndex: p,
+          pivotValue: a[p],
+        });
+
+        return p;
+      }
+
+      function quickSort(low, high) {
+        if (low > high) return;
+
+        if (low === high) {
+          sorted.add(low);
+          push("single", { low, high, index: low });
+          return;
+        }
+
+        const p = partition(low, high);
+        quickSort(low, p - 1);
+        quickSort(p + 1, high);
+      }
+
+      push("start", { low: 0, high: a.length - 1 });
+      quickSort(0, a.length - 1);
+
+      for (let k = 0; k < a.length; k++) {
+        sorted.add(k);
+      }
+
+      push("done", { low: 0, high: a.length - 1 });
+      return events;
+    }
+
+    function renderBars(stepState = {}) {
+      bars.innerHTML = "";
+      const maxVal = Math.max(...arr, 1);
+      const showNumbers = arr.length <= 30;
+
+      const rangeLow = typeof stepState.low === "number" ? stepState.low : -1;
+      const rangeHigh = typeof stepState.high === "number" ? stepState.high : -1;
+      const sortedSet = new Set(stepState.sorted || []);
+
+      for (let i = 0; i < arr.length; i++) {
+        const wrap = document.createElement("div");
+        wrap.className = "bar-wrap";
+
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        bar.style.height = `${(arr[i] / maxVal) * 100}%`;
+
+        let color = getComputedStyle(document.documentElement).getPropertyValue("--bar-default").trim();
+
+        if (i >= rangeLow && i <= rangeHigh) {
+          color = getComputedStyle(document.documentElement).getPropertyValue("--bar-range").trim();
+        }
+
+        if (sortedSet.has(i)) {
+          color = getComputedStyle(document.documentElement).getPropertyValue("--bar-sorted").trim();
+        }
+
+        if (stepState.pivotIndex === i) {
+          color = getComputedStyle(document.documentElement).getPropertyValue("--bar-pivot").trim();
+          bar.style.transform = "scaleY(1.05)";
+        }
+
+        if (Array.isArray(stepState.compareIndices) && stepState.compareIndices.includes(i)) {
+          color = getComputedStyle(document.documentElement).getPropertyValue("--bar-compare").trim();
+          bar.style.transform = "scaleY(1.06)";
+        }
+
+        if (Array.isArray(stepState.swapIndices) && stepState.swapIndices.includes(i)) {
+          color = getComputedStyle(document.documentElement).getPropertyValue("--bar-swap").trim();
+          bar.style.transform = "scaleY(1.1)";
+        }
+
+        bar.style.backgroundColor = color;
+        wrap.appendChild(bar);
+
+        if (showNumbers) {
+          const val = document.createElement("div");
+          val.className = "bar-value";
+          val.textContent = String(arr[i]);
+          wrap.appendChild(val);
+        }
+
+        bars.appendChild(wrap);
+      }
+    }
+
+    function updateMetrics() {
+      cmpValue.textContent = String(comparisons);
+      swapValue.textContent = String(swaps);
+      pivotValue.textContent = String(pivots);
+      stepValue.textContent = String(pointer);
+      totalValue.textContent = String(steps.length);
+    }
+
+    function updateComplexityPanel() {
+      const n = Math.max(arr.length, 1);
+      const nLogN = n * Math.log2(Math.max(2, n));
+      const n2 = n * n;
+
+      eventTypeValue.textContent = currentEventType;
+      eventBigOValue.textContent = currentEventBigO;
+      eventCostValue.textContent = String(currentEventCost);
+      totalCostValue.textContent = String(totalCost);
+      ratioNLogNValue.textContent = (totalCost / nLogN).toFixed(3);
+      ratioN2Value.textContent = (totalCost / n2).toFixed(5);
+      runtimeClassValue.textContent = "Expected: O(n log n), Worst: O(n^2)";
+    }
+
+    function resetState() {
+      pointer = 0;
+      comparisons = 0;
+      swaps = 0;
+      pivots = 0;
+      totalCost = 0;
+      currentEventType = "-";
+      currentEventCost = 0;
+      currentEventBigO = "-";
+      clearLog();
+      partitionInfo.textContent = "Partition: -";
+      renderBars();
+      updateMetrics();
+      updateComplexityPanel();
+    }
+
+    function applyStep(event) {
+      arr = event.array.slice();
+      currentEventType = event.type;
+      currentEventCost = EVENT_UNIT_COST[event.type] ?? 1;
+      currentEventBigO = EVENT_BIG_O[event.type] ?? "O(1)";
+      totalCost += currentEventCost;
+
+      const state = {
+        low: event.low,
+        high: event.high,
+        sorted: event.sorted,
+        pivotIndex: null,
+        compareIndices: [],
+        swapIndices: [],
+      };
+
+      if (typeof event.low === "number" && typeof event.high === "number") {
+        partitionInfo.textContent = `Partition: [${event.low}, ${event.high}]`;
+      }
+
+      switch (event.type) {
+        case "start":
+          statusText.textContent = "เริ่ม Randomized Quick Sort";
+          appendLog("[O(1), +0] Start sorting");
+          break;
+
+        case "pivot-select":
+          pivots += 1;
+          state.pivotIndex = event.pivotIndex;
+          statusText.textContent = `เลือก pivot แบบสุ่ม: index ${event.pivotIndex}, value ${event.pivotValue}`;
+          appendLog(`[O(1), +1] Pivot pick -> idx ${event.pivotIndex}, value ${event.pivotValue}`);
+          break;
+
+        case "compare":
+          comparisons += 1;
+          state.pivotIndex = event.pivotIndex;
+          state.compareIndices = [event.j];
+          statusText.textContent = `เปรียบเทียบ index ${event.j} กับ pivot ${event.pivotValue}`;
+          appendLog(`[O(1), +1] Compare idx ${event.j} with pivot ${event.pivotValue}`);
+          break;
+
+        case "swap":
+          swaps += 1;
+          state.pivotIndex = event.pivotIndex;
+          state.swapIndices = [event.i, event.j];
+          statusText.textContent = `สลับ index ${event.i} กับ index ${event.j} (${event.reason})`;
+          appendLog(`[O(1), +1] Swap ${event.i} <-> ${event.j} (${event.reason})`);
+          break;
+
+        case "pivot-fixed":
+          state.pivotIndex = event.pivotIndex;
+          statusText.textContent = `pivot value ${event.pivotValue} ถูกวางตำแหน่งสุดท้ายที่ index ${event.pivotIndex}`;
+          appendLog(`[O(1), +1] Pivot fixed at idx ${event.pivotIndex}`);
+          break;
+
+        case "single":
+          statusText.textContent = `ช่วง index ${event.index} มีค่าเดียว ถือว่า sorted แล้ว`;
+          appendLog(`[O(1), +1] Single element at idx ${event.index}`);
+          break;
+
+        case "done":
+          statusText.textContent = "เรียงเสร็จสมบูรณ์";
+          appendLog("[O(1), +0] Done");
+          break;
+      }
+
+      renderBars(state);
+      pointer += 1;
+      updateMetrics();
+      updateComplexityPanel();
+    }
+
+    async function play(token) {
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      while (running && token === runToken && pointer < steps.length) {
+        if (paused) {
+          await sleep(30);
+          continue;
+        }
+
+        applyStep(steps[pointer]);
+        await sleep(Number(delayRange.value));
+      }
+
+      if (token !== runToken) return;
+
+      if (pointer >= steps.length) {
+        running = false;
+        paused = false;
+        pauseBtn.disabled = true;
+        pauseBtn.textContent = "Pause";
+      }
+    }
+
+    function generateData() {
+      arr = randomArray(Number(sizeRange.value));
+      steps = [];
+      resetState();
+      statusText.textContent = "สุ่มข้อมูลใหม่แล้ว กด สร้างเหตุการณ์";
+    }
+
+    function prepareScenario() {
+      if (arr.length === 0) {
+        generateData();
+      }
+
+      const seedRaw = seedInput.value.trim();
+      const seed = seedRaw === "" ? null : Number(seedRaw);
+      steps = buildStepsRandomQuickSort(arr, seed);
+      resetState();
+      totalValue.textContent = String(steps.length);
+      statusText.textContent = "สร้างเหตุการณ์แล้ว กดเล่นหรือ Next Step";
+    }
+
+    function startAuto() {
+      if (steps.length === 0 || pointer >= steps.length) {
+        prepareScenario();
+      }
+
+      running = true;
+      paused = false;
+      runToken += 1;
+      pauseBtn.disabled = false;
+      pauseBtn.textContent = "Pause";
+      play(runToken);
+    }
+
+    generateBtn.addEventListener("click", () => {
+      if (running) return;
+      generateData();
+    });
+
+    prepareBtn.addEventListener("click", () => {
+      if (running) return;
+      prepareScenario();
+    });
+
+    playBtn.addEventListener("click", () => {
+      if (running) return;
+      startAuto();
+    });
+
+    pauseBtn.addEventListener("click", () => {
+      if (!running) return;
+      paused = !paused;
+      pauseBtn.textContent = paused ? "Resume" : "Pause";
+      statusText.textContent = paused ? "หยุดชั่วคราว" : "ทำงานต่อ";
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (running) return;
+      if (steps.length === 0 || pointer >= steps.length) {
+        prepareScenario();
+      }
+      applyStep(steps[pointer]);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      if (running) return;
+      resetState();
+      statusText.textContent = "รีเซ็ตมุมมองแล้ว";
+    });
+
+    sizeRange.addEventListener("input", () => {
+      sizeValue.textContent = String(sizeRange.value);
+      if (!running) {
+        generateData();
+      }
+    });
+
+    delayRange.addEventListener("input", () => {
+      delayValue.textContent = String(delayRange.value);
+    });
+
+    sizeValue.textContent = String(sizeRange.value);
+    delayValue.textContent = String(delayRange.value);
+    generateData();
+  </script>
+</body>
+</html>
