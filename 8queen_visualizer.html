@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>8-Queens: Las Vegas vs Backtracking</title>
+  <style>
+    :root {
+      --bg-a: #f7efe4;
+      --bg-b: #d9eef2;
+      --panel: #ffffffd8;
+      --ink: #1f2937;
+      --muted: #4b5563;
+      --accent: #0f766e;
+      --border: #d1d5db;
+      --safe: #90e0ef;
+      --queen: #ee6c4d;
+      --current: #ffd166;
+      --dead: #ef476f;
+      --try-bad: #f9a8a8;
+      --shadow: 0 14px 30px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Poppins", "Segoe UI", Tahoma, sans-serif;
+      background:
+        radial-gradient(circle at 12% 15%, #fff4cc 0%, transparent 38%),
+        radial-gradient(circle at 90% 12%, #cdefff 0%, transparent 42%),
+        linear-gradient(135deg, var(--bg-a), var(--bg-b));
+      padding: 20px;
+    }
+
+    .layout {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+    }
+
+    .panel,
+    .viewer,
+    .algo-card {
+      background: var(--panel);
+      backdrop-filter: blur(8px);
+      border: 1px solid #ffffff;
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel {
+      padding: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      line-height: 1.3;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .control {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    label {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    input,
+    button {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+    }
+
+    input[type="number"] {
+      padding: 10px;
+      font-size: 0.95rem;
+    }
+
+    .btn-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #ffffff;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 16px rgba(15, 23, 42, 0.13);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .warn {
+      background: #b45309;
+      color: #ffffff;
+      border-color: #b45309;
+    }
+
+    .metrics {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .metric {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px;
+    }
+
+    .metric .name {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .metric .value {
+      margin-top: 4px;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .viewer {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .status {
+      border: 1px dashed #9ca3af;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: #ffffffde;
+      padding: 4px 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .algo-card {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .algo-status {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      padding: 8px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      font-size: 0.85rem;
+      color: #374151;
+    }
+
+    .board-wrap {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background:
+        linear-gradient(to top, rgba(15, 118, 110, 0.06), rgba(15, 118, 110, 0.02));
+      padding: 8px;
+      min-height: 300px;
+      display: grid;
+      place-items: center;
+    }
+
+    .board {
+      display: grid;
+      gap: 2px;
+      width: min(44vw, 520px);
+      height: min(44vw, 520px);
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    .cell {
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      font-size: clamp(9px, 1.1vw, 18px);
+      font-weight: 700;
+      color: #1f2937;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      transition: background-color 0.15s ease, transform 0.15s ease;
+      user-select: none;
+    }
+
+    .light {
+      background: #f8f9fa;
+    }
+
+    .dark {
+      background: #e5e7eb;
+    }
+
+    .safe {
+      background: var(--safe);
+    }
+
+    .queen {
+      background: var(--queen);
+      color: #ffffff;
+      transform: scale(1.03);
+    }
+
+    .current {
+      outline: 2px solid var(--current);
+      outline-offset: -2px;
+    }
+
+    .dead {
+      background: var(--dead);
+      color: #ffffff;
+    }
+
+    .try-bad {
+      background: var(--try-bad);
+    }
+
+    .mini-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mini {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      padding: 8px;
+    }
+
+    .mini .k {
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .mini .v {
+      margin-top: 2px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .log {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 8px;
+      height: 120px;
+      overflow: auto;
+      font-size: 0.8rem;
+      color: #374151;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 1180px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .compare-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .board {
+        width: min(88vw, 520px);
+        height: min(88vw, 520px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="panel">
+      <h1>8-Queens: Las Vegas vs Backtracking</h1>
+      <p class="subtitle">Two boards, synchronized step-by-step comparison.</p>
+
+      <div class="control">
+        <label for="nRange">Board Size (n): <span id="nValue">8</span></label>
+        <input id="nRange" type="range" min="4" max="12" value="8" />
+      </div>
+
+      <div class="control">
+        <label for="restartInput">Max Restarts (Las Vegas)</label>
+        <input id="restartInput" type="number" min="1" max="20000" value="500" />
+      </div>
+
+      <div class="control">
+        <label for="delayRange">Delay per step: <span id="delayValue">180</span> ms</label>
+        <input id="delayRange" type="range" min="0" max="1000" value="180" />
+      </div>
+
+      <div class="control">
+        <label for="seedInput">Random Seed (Las Vegas)</label>
+        <input id="seedInput" type="number" placeholder="leave empty for random" />
+      </div>
+
+      <div class="btn-grid">
+        <button id="prepareBtn">Build Both Traces</button>
+        <button id="playBtn" class="primary">Auto Compare</button>
+      </div>
+
+      <div class="btn-grid">
+        <button id="pauseBtn" class="warn" disabled>Pause</button>
+        <button id="nextBtn">Next Compare Step</button>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="name">Global Step</div>
+          <div class="value"><span id="stepValue">0</span>/<span id="stepTotal">0</span></div>
+        </div>
+        <div class="metric">
+          <div class="name">LV Events</div>
+          <div class="value" id="lvLenValue">0</div>
+        </div>
+        <div class="metric">
+          <div class="name">BT Events</div>
+          <div class="value" id="btLenValue">0</div>
+        </div>
+        <div class="metric">
+          <div class="name">Faster (Steps)</div>
+          <div class="value" id="winnerValue">-</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="viewer">
+      <div class="status" id="globalStatus">Click Build Both Traces to start the comparison.</div>
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background:#ee6c4d"></span>Queen</span>
+        <span class="legend-item"><span class="dot" style="background:#90e0ef"></span>Safe positions</span>
+        <span class="legend-item"><span class="dot" style="background:#ffd166"></span>Current row</span>
+        <span class="legend-item"><span class="dot" style="background:#ef476f"></span>Dead-end row</span>
+        <span class="legend-item"><span class="dot" style="background:#f9a8a8"></span>Try but blocked (BT)</span>
+      </div>
+
+      <div class="compare-grid">
+        <article class="algo-card">
+          <h2>Las Vegas</h2>
+          <div class="algo-status" id="lvStatus">Waiting</div>
+          <div class="board-wrap">
+            <div class="board" id="lvBoard"></div>
+          </div>
+          <div class="mini-metrics">
+            <div class="mini"><div class="k">Attempt</div><div class="v" id="lvAttempt">0</div></div>
+            <div class="mini"><div class="k">Row</div><div class="v" id="lvRow">-</div></div>
+            <div class="mini"><div class="k">Restarts</div><div class="v" id="lvRestarts">0</div></div>
+            <div class="mini"><div class="k">Progress</div><div class="v" id="lvProgress">0/0</div></div>
+          </div>
+          <div class="log" id="lvLog"></div>
+        </article>
+
+        <article class="algo-card">
+          <h2>Backtracking</h2>
+          <div class="algo-status" id="btStatus">Waiting</div>
+          <div class="board-wrap">
+            <div class="board" id="btBoard"></div>
+          </div>
+          <div class="mini-metrics">
+            <div class="mini"><div class="k">Calls</div><div class="v" id="btCalls">0</div></div>
+            <div class="mini"><div class="k">Backtracks</div><div class="v" id="btBacktracks">0</div></div>
+            <div class="mini"><div class="k">Row</div><div class="v" id="btRow">-</div></div>
+            <div class="mini"><div class="k">Progress</div><div class="v" id="btProgress">0/0</div></div>
+          </div>
+          <div class="log" id="btLog"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const nRange = document.getElementById("nRange");
+    const nValue = document.getElementById("nValue");
+    const restartInput = document.getElementById("restartInput");
+    const delayRange = document.getElementById("delayRange");
+    const delayValue = document.getElementById("delayValue");
+    const seedInput = document.getElementById("seedInput");
+
+    const prepareBtn = document.getElementById("prepareBtn");
+    const playBtn = document.getElementById("playBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    const stepValue = document.getElementById("stepValue");
+    const stepTotal = document.getElementById("stepTotal");
+    const lvLenValue = document.getElementById("lvLenValue");
+    const btLenValue = document.getElementById("btLenValue");
+    const winnerValue = document.getElementById("winnerValue");
+    const globalStatus = document.getElementById("globalStatus");
+
+    const lvStatus = document.getElementById("lvStatus");
+    const lvBoard = document.getElementById("lvBoard");
+    const lvLog = document.getElementById("lvLog");
+    const lvAttempt = document.getElementById("lvAttempt");
+    const lvRow = document.getElementById("lvRow");
+    const lvRestarts = document.getElementById("lvRestarts");
+    const lvProgress = document.getElementById("lvProgress");
+
+    const btStatus = document.getElementById("btStatus");
+    const btBoard = document.getElementById("btBoard");
+    const btLog = document.getElementById("btLog");
+    const btCalls = document.getElementById("btCalls");
+    const btBacktracks = document.getElementById("btBacktracks");
+    const btRow = document.getElementById("btRow");
+    const btProgress = document.getElementById("btProgress");
+
+    let lvSteps = [];
+    let btSteps = [];
+    let globalPointer = 0;
+    let totalCompareSteps = 0;
+
+    let running = false;
+    let paused = false;
+    let runToken = 0;
+
+    const lvState = {
+      restarts: 0,
+      done: false,
+      success: false,
+      finishedAt: null,
+    };
+
+    const btState = {
+      calls: 0,
+      backtracks: 0,
+      done: false,
+      success: false,
+      finishedAt: null,
+    };
+
+    function makeRng(seed) {
+      if (seed === null || Number.isNaN(seed)) {
+        return () => Math.random();
+      }
+
+      let s = Math.floor(seed) % 2147483647;
+      if (s <= 0) s += 2147483646;
+
+      return () => {
+        s = (s * 48271) % 2147483647;
+        return s / 2147483647;
+      };
+    }
+
+    function isSafe(row, col, usedCols, usedDiag1, usedDiag2) {
+      return !usedCols.has(col) && !usedDiag1.has(row - col) && !usedDiag2.has(row + col);
+    }
+
+    function getSafeCols(n, row, usedCols, usedDiag1, usedDiag2) {
+      const safe = [];
+      for (let col = 0; col < n; col++) {
+        if (isSafe(row, col, usedCols, usedDiag1, usedDiag2)) {
+          safe.push(col);
+        }
+      }
+      return safe;
+    }
+
+    function buildLasVegasSteps(n, maxRestarts, seed) {
+      const rng = makeRng(seed);
+      const out = [];
+
+      const push = (type, data) => out.push({ type, ...data });
+
+      for (let attempt = 1; attempt <= maxRestarts; attempt++) {
+        const queens = [];
+        const usedCols = new Set();
+        const usedDiag1 = new Set();
+        const usedDiag2 = new Set();
+
+        push("attempt_start", { attempt, n, queens: queens.slice() });
+
+        let failed = false;
+
+        for (let row = 0; row < n; row++) {
+          const safeCols = getSafeCols(n, row, usedCols, usedDiag1, usedDiag2);
+          push("row_scan", {
+            attempt,
+            n,
+            row,
+            safeCols: safeCols.slice(),
+            queens: queens.slice(),
+          });
+
+          if (safeCols.length === 0) {
+            push("dead_end", {
+              attempt,
+              n,
+              row,
+              queens: queens.slice(),
+            });
+            failed = true;
+            break;
+          }
+
+          const pickIdx = Math.floor(rng() * safeCols.length);
+          const col = safeCols[pickIdx];
+          queens.push(col);
+          usedCols.add(col);
+          usedDiag1.add(row - col);
+          usedDiag2.add(row + col);
+
+          push("place", {
+            attempt,
+            n,
+            row,
+            col,
+            queens: queens.slice(),
+          });
+        }
+
+        if (!failed && queens.length === n) {
+          push("success", { attempt, n, queens: queens.slice() });
+          return out;
+        }
+
+        push("restart", { attempt, n });
+      }
+
+      push("failed", { n, maxRestarts });
+      return out;
+    }
+
+    function buildBacktrackingSteps(n) {
+      const out = [];
+      const queens = [];
+      const usedCols = new Set();
+      const usedDiag1 = new Set();
+      const usedDiag2 = new Set();
+
+      const push = (type, data) => out.push({ type, n, ...data });
+
+      push("start", { queens: [] });
+
+      function solve(row) {
+        if (row === n) {
+          push("success", { queens: queens.slice() });
+          return true;
+        }
+
+        push("row_start", { row, queens: queens.slice() });
+
+        let hasSafe = false;
+
+        for (let col = 0; col < n; col++) {
+          const safe = isSafe(row, col, usedCols, usedDiag1, usedDiag2);
+          push("try_col", { row, col, safe, queens: queens.slice() });
+
+          if (!safe) {
+            continue;
+          }
+
+          hasSafe = true;
+
+          queens.push(col);
+          usedCols.add(col);
+          usedDiag1.add(row - col);
+          usedDiag2.add(row + col);
+
+          push("place", { row, col, queens: queens.slice() });
+
+          if (solve(row + 1)) {
+            return true;
+          }
+
+          const popped = queens.pop();
+          usedCols.delete(popped);
+          usedDiag1.delete(row - popped);
+          usedDiag2.delete(row + popped);
+
+          push("backtrack", { row, col: popped, queens: queens.slice() });
+        }
+
+        if (!hasSafe) {
+          push("dead_end", { row, queens: queens.slice() });
+        }
+
+        return false;
+      }
+
+      const ok = solve(0);
+      if (!ok) {
+        push("failed", { queens: queens.slice() });
+      }
+
+      return out;
+    }
+
+    function createBoard(boardEl, n) {
+      boardEl.innerHTML = "";
+      boardEl.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+      boardEl.style.gridTemplateRows = `repeat(${n}, 1fr)`;
+
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const cell = document.createElement("div");
+          cell.className = `cell ${(r + c) % 2 === 0 ? "light" : "dark"}`;
+          cell.dataset.row = String(r);
+          cell.dataset.col = String(c);
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function drawState(boardEl, n, queens, row, safeCols, markDead, focusCol, focusSafe) {
+      createBoard(boardEl, n);
+
+      const safeSet = new Set(Array.isArray(safeCols) ? safeCols : []);
+
+      if (typeof row === "number") {
+        for (const cell of boardEl.children) {
+          const r = Number(cell.dataset.row);
+          const c = Number(cell.dataset.col);
+
+          if (r === row) {
+            cell.classList.add("current");
+          }
+
+          if (r === row && safeSet.has(c)) {
+            cell.classList.add("safe");
+            cell.textContent = "+";
+          }
+
+          if (r === row && typeof focusCol === "number" && c === focusCol) {
+            if (focusSafe === false) {
+              cell.classList.add("try-bad");
+            }
+            if (focusSafe === true) {
+              cell.classList.add("safe");
+            }
+            cell.textContent = "?";
+          }
+
+          if (markDead && r === row) {
+            cell.classList.add("dead");
+          }
+        }
+      }
+
+      for (let r = 0; r < queens.length; r++) {
+        const c = queens[r];
+        const idx = r * n + c;
+        const qCell = boardEl.children[idx];
+        if (qCell) {
+          qCell.classList.add("queen");
+          qCell.textContent = "Q";
+        }
+      }
+    }
+
+    function appendLog(logEl, text) {
+      const line = document.createElement("div");
+      line.textContent = text;
+      logEl.appendChild(line);
+
+      while (logEl.childElementCount > 220) {
+        logEl.removeChild(logEl.firstChild);
+      }
+
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function clearLog(logEl) {
+      logEl.innerHTML = "";
+    }
+
+    function updateGlobalStats() {
+      stepValue.textContent = String(globalPointer);
+      stepTotal.textContent = String(totalCompareSteps);
+      lvLenValue.textContent = String(lvSteps.length);
+      btLenValue.textContent = String(btSteps.length);
+
+      let winner = "-";
+      if (lvState.finishedAt !== null && btState.finishedAt !== null) {
+        if (lvState.finishedAt < btState.finishedAt) {
+          winner = "Las Vegas";
+        } else if (btState.finishedAt < lvState.finishedAt) {
+          winner = "Backtracking";
+        } else {
+          winner = "Tie";
+        }
+      }
+      winnerValue.textContent = winner;
+    }
+
+    function updateLvMini(eventIndex, event) {
+      lvProgress.textContent = `${Math.min(eventIndex + 1, lvSteps.length)}/${lvSteps.length}`;
+      lvAttempt.textContent = String(event && event.attempt ? event.attempt : Number(lvAttempt.textContent) || 0);
+      lvRow.textContent = event && typeof event.row === "number" ? String(event.row + 1) : "-";
+      lvRestarts.textContent = String(lvState.restarts);
+    }
+
+    function updateBtMini(eventIndex, event) {
+      btProgress.textContent = `${Math.min(eventIndex + 1, btSteps.length)}/${btSteps.length}`;
+      btCalls.textContent = String(btState.calls);
+      btBacktracks.textContent = String(btState.backtracks);
+      btRow.textContent = event && typeof event.row === "number" ? String(event.row + 1) : "-";
+    }
+
+    function applyLvEvent(event, index) {
+      if (!event) return;
+
+      const n = event.n || Number(nRange.value);
+
+      switch (event.type) {
+        case "attempt_start":
+          lvStatus.textContent = `Attempt ${event.attempt}: start random build`;
+          drawState(lvBoard, n, event.queens || [], null, null, false, null, null);
+          appendLog(lvLog, `Attempt ${event.attempt}: start`);
+          break;
+
+        case "row_scan":
+          lvStatus.textContent = `Attempt ${event.attempt} | Row ${event.row + 1}: scan safe columns`;
+          drawState(lvBoard, n, event.queens || [], event.row, event.safeCols || [], false, null, null);
+          appendLog(lvLog, `Row ${event.row + 1}: safe = [${(event.safeCols || []).join(", ")}]`);
+          break;
+
+        case "place":
+          lvStatus.textContent = `Attempt ${event.attempt} | Place Q at (${event.row + 1}, ${event.col + 1})`;
+          drawState(lvBoard, n, event.queens || [], event.row, null, false, null, null);
+          appendLog(lvLog, `Place Q at (${event.row + 1}, ${event.col + 1})`);
+          break;
+
+        case "dead_end":
+          lvStatus.textContent = `Attempt ${event.attempt} | Dead-end at row ${event.row + 1}`;
+          drawState(lvBoard, n, event.queens || [], event.row, [], true, null, null);
+          appendLog(lvLog, `Dead-end at row ${event.row + 1}`);
+          break;
+
+        case "restart":
+          lvState.restarts += 1;
+          lvStatus.textContent = `Restart -> Attempt ${event.attempt + 1}`;
+          appendLog(lvLog, `Restart after attempt ${event.attempt}`);
+          break;
+
+        case "success":
+          lvStatus.textContent = `Success in attempt ${event.attempt}`;
+          drawState(lvBoard, n, event.queens || [], null, null, false, null, null);
+          appendLog(lvLog, `Success in attempt ${event.attempt}`);
+          lvState.done = true;
+          lvState.success = true;
+          if (lvState.finishedAt === null) {
+            lvState.finishedAt = index + 1;
+          }
+          break;
+
+        case "failed":
+          lvStatus.textContent = `No solution within ${event.maxRestarts} restarts`;
+          appendLog(lvLog, "Failed within restart limit");
+          lvState.done = true;
+          lvState.success = false;
+          if (lvState.finishedAt === null) {
+            lvState.finishedAt = index + 1;
+          }
+          break;
+      }
+
+      updateLvMini(index, event);
+    }
+
+    function applyBtEvent(event, index) {
+      if (!event) return;
+
+      const n = event.n || Number(nRange.value);
+
+      switch (event.type) {
+        case "start":
+          btStatus.textContent = "Start backtracking";
+          drawState(btBoard, n, event.queens || [], null, null, false, null, null);
+          appendLog(btLog, "Start backtracking");
+          break;
+
+        case "row_start":
+          btState.calls += 1;
+          btStatus.textContent = `Row ${event.row + 1}: scan columns left-to-right`;
+          drawState(btBoard, n, event.queens || [], event.row, null, false, null, null);
+          appendLog(btLog, `Enter row ${event.row + 1}`);
+          break;
+
+        case "try_col":
+          btStatus.textContent = `Row ${event.row + 1}: try col ${event.col + 1} (${event.safe ? "safe" : "blocked"})`;
+          drawState(btBoard, n, event.queens || [], event.row, null, false, event.col, event.safe);
+          appendLog(btLog, `Try (${event.row + 1}, ${event.col + 1}) => ${event.safe ? "safe" : "blocked"}`);
+          break;
+
+        case "place":
+          btStatus.textContent = `Place Q at (${event.row + 1}, ${event.col + 1})`;
+          drawState(btBoard, n, event.queens || [], event.row, null, false, null, null);
+          appendLog(btLog, `Place Q at (${event.row + 1}, ${event.col + 1})`);
+          break;
+
+        case "backtrack":
+          btState.backtracks += 1;
+          btStatus.textContent = `Backtrack from row ${event.row + 1}`;
+          drawState(btBoard, n, event.queens || [], event.row, null, false, null, null);
+          appendLog(btLog, `Backtrack from row ${event.row + 1}`);
+          break;
+
+        case "dead_end":
+          btStatus.textContent = `Dead-end at row ${event.row + 1}`;
+          drawState(btBoard, n, event.queens || [], event.row, [], true, null, null);
+          appendLog(btLog, `Dead-end at row ${event.row + 1}`);
+          break;
+
+        case "success":
+          btStatus.textContent = "Backtracking: success";
+          drawState(btBoard, n, event.queens || [], null, null, false, null, null);
+          appendLog(btLog, "Success");
+          btState.done = true;
+          btState.success = true;
+          if (btState.finishedAt === null) {
+            btState.finishedAt = index + 1;
+          }
+          break;
+
+        case "failed":
+          btStatus.textContent = "Backtracking: no solution";
+          appendLog(btLog, "Failed");
+          btState.done = true;
+          btState.success = false;
+          if (btState.finishedAt === null) {
+            btState.finishedAt = index + 1;
+          }
+          break;
+      }
+
+      updateBtMini(index, event);
+    }
+
+    function applyCompareStep() {
+      if (globalPointer >= totalCompareSteps) {
+        return;
+      }
+
+      const idx = globalPointer;
+
+      if (idx < lvSteps.length) {
+        applyLvEvent(lvSteps[idx], idx);
+      }
+
+      if (idx < btSteps.length) {
+        applyBtEvent(btSteps[idx], idx);
+      }
+
+      globalPointer += 1;
+      updateGlobalStats();
+      const lvDoneText = lvState.done ? (lvState.success ? "done-success" : "done-failed") : "running";
+      const btDoneText = btState.done ? (btState.success ? "done-success" : "done-failed") : "running";
+      globalStatus.textContent = `Compare Step ${globalPointer}/${totalCompareSteps} | LV: ${lvDoneText} | BT: ${btDoneText}`;
+    }
+
+    async function play(token) {
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      while (running && token === runToken && globalPointer < totalCompareSteps) {
+        if (paused) {
+          await sleep(30);
+          continue;
+        }
+
+        applyCompareStep();
+        await sleep(Number(delayRange.value));
+      }
+
+      if (token !== runToken) {
+        return;
+      }
+
+      if (globalPointer >= totalCompareSteps) {
+        running = false;
+        paused = false;
+        pauseBtn.disabled = true;
+        pauseBtn.textContent = "Pause";
+      }
+    }
+
+    function resetCompareState(n) {
+      globalPointer = 0;
+
+      lvState.restarts = 0;
+      lvState.done = false;
+      lvState.success = false;
+      lvState.finishedAt = null;
+
+      btState.calls = 0;
+      btState.backtracks = 0;
+      btState.done = false;
+      btState.success = false;
+      btState.finishedAt = null;
+
+      lvAttempt.textContent = "0";
+      lvRow.textContent = "-";
+      lvRestarts.textContent = "0";
+      lvProgress.textContent = `0/${lvSteps.length}`;
+
+      btCalls.textContent = "0";
+      btBacktracks.textContent = "0";
+      btRow.textContent = "-";
+      btProgress.textContent = `0/${btSteps.length}`;
+
+      lvStatus.textContent = "Waiting";
+      btStatus.textContent = "Waiting";
+
+      clearLog(lvLog);
+      clearLog(btLog);
+
+      createBoard(lvBoard, n);
+      createBoard(btBoard, n);
+
+      winnerValue.textContent = "-";
+      updateGlobalStats();
+    }
+
+    function prepareScenario() {
+      const n = Number(nRange.value);
+      const maxRestarts = Math.max(1, Number(restartInput.value) || 1);
+      const seedRaw = seedInput.value.trim();
+      const seed = seedRaw === "" ? null : Number(seedRaw);
+
+      lvSteps = buildLasVegasSteps(n, maxRestarts, seed);
+      btSteps = buildBacktrackingSteps(n);
+      totalCompareSteps = Math.max(lvSteps.length, btSteps.length);
+
+      stepTotal.textContent = String(totalCompareSteps);
+
+      resetCompareState(n);
+      globalStatus.textContent = "Traces are ready. Click Auto Compare or Next Compare Step.";
+    }
+
+    function startAuto() {
+      if (totalCompareSteps === 0 || globalPointer >= totalCompareSteps) {
+        prepareScenario();
+      }
+
+      running = true;
+      paused = false;
+      runToken += 1;
+      pauseBtn.disabled = false;
+      pauseBtn.textContent = "Pause";
+      play(runToken);
+    }
+
+    prepareBtn.addEventListener("click", () => {
+      if (running) return;
+      prepareScenario();
+    });
+
+    playBtn.addEventListener("click", () => {
+      if (running) return;
+      startAuto();
+    });
+
+    pauseBtn.addEventListener("click", () => {
+      if (!running) return;
+      paused = !paused;
+      pauseBtn.textContent = paused ? "Resume" : "Pause";
+      globalStatus.textContent = paused ? "Paused" : "Running";
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (running) return;
+      if (totalCompareSteps === 0 || globalPointer >= totalCompareSteps) {
+        prepareScenario();
+      }
+      applyCompareStep();
+    });
+
+    nRange.addEventListener("input", () => {
+      nValue.textContent = String(nRange.value);
+      if (!running) {
+        const n = Number(nRange.value);
+        createBoard(lvBoard, n);
+        createBoard(btBoard, n);
+      }
+    });
+
+    delayRange.addEventListener("input", () => {
+      delayValue.textContent = String(delayRange.value);
+    });
+
+    nValue.textContent = String(nRange.value);
+    delayValue.textContent = String(delayRange.value);
+    createBoard(lvBoard, Number(nRange.value));
+    createBoard(btBoard, Number(nRange.value));
+    updateGlobalStats();
+  </script>
+</body>
+</html>
